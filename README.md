@@ -1,8 +1,8 @@
 # The Case Files: a neurosymbolic murder mystery
 
-A noir, mafia-themed interactive murder mystery (CMSC 612, Neurosymbolic Text Generation). You play the detective. The suspects are voiced by **Claude Haiku**, but a **symbolic game engine** decides what each suspect knows, hides, and lies about. The LLM only phrases the dialogue.
+A noir, mafia-themed interactive murder mystery where you play as a detective investigating murder cases. There are three hand-written cases with each case containing five suspects, four rooms, and six clues. The suspects who are voiced by **Claude Haiku**, but a **symbolic game engine** decides what each suspect knows, hides, and lies about. The LLM only phrases the dialogue, while the code handles the game's logic and rules.
 
-**Key trick:** the model never sees the truth it must hide. A lying suspect only sees their *cover story*. A suspect hiding a secret only sees *"you are hiding something about: motive, money"*. It can't leak what it doesn't have.
+**Main idea:** The model never sees the truth it must hide. A lying suspect only sees their *cover story*. A suspect hiding a secret only sees *"you are hiding something about: motive, money"*. It can't leak what it doesn't have.
 
 Full design: [`SPEC.md`](SPEC.md).
 
@@ -19,12 +19,12 @@ All three pass `npm run validate-case`. Each culprit's alibi lie (both the round
 ## How to play
 
 1. Pick a case. The narrator introduces the setting and each suspect (browser text-to-speech when sound is on, subtitles always).
-2. **Interrogate.** Round 1 gives you 5 questions per suspect. Use the suggested chips or type freely. **Present clues** to crack concealed secrets.
+2. **Interrogate.** Round 1 gives you 5 questions per suspect. You can click a suggested question or type your own. **Present clues** to the suspect to crack concealed secrets.
 3. **Inspect rooms** (free, no AI call) to find clues.
 4. The **notebook** records statements and flags **contradictions** automatically (red flash).
-5. Click **I'm ready**, review your notes, and **accuse**.
-   - Right: you win. Score = 100 − 20 × wrong arrests − questions beyond 15.
-   - Wrong: that suspect is jailed and their innocent secret is revealed. Next round you get 3 questions per suspect, and the rest are **more guarded**: they use patched cover stories and withhold some facts.
+5. Click **I'm ready** to review your notes and pick a suspect to **accuse**.
+   - Right: The player win and sees their score which is calculated by Score = 100 − 20 × wrong arrests − questions beyond 15. The player also sees what really happened. 
+   - Wrong: The accused suspect goes to jail and their innocence is revealed. In the next round you get 3 questions per suspect, and the rest of the suspects become **more guarded**.
 
 ## Architecture
 
@@ -55,19 +55,19 @@ GameState in React + localStorage  ──►   POST /api/ask {scenarioId, suspec
 | Contradiction detection over `{subject, pred, place, time}` claims | |
 | Output validation and fallback | |
 
-Key files:
+## Backend files:
 
 | File | Role |
 |---|---|
-| `lib/engine.ts` | Eligible facts, unlocks, claims, stress, topic classifier |
-| `lib/contradictions.ts` | `at`/`not_at` claim conflict detection |
+| `lib/engine.ts` | Symbolic layer: Eligible facts, unlocks, claims, stress, topic classifier, guard levels |
+| `lib/contradictions.ts` | Checks whether a suspect's statements contradict with other statements or evidence |
 | `lib/context.ts` | Per-suspect prompt (never includes `truth`, `culprit`, or concealed text) |
-| `lib/validator.ts` | Checks every LLM reply |
+| `lib/validator.ts` | Checks every LLM reply to make sure its valid |
 | `lib/llm.ts` | Claude call + `MOCK_LLM` scripted mode |
 | `lib/budget.ts` | $ spend cap + per-IP and global rate limits |
-| `lib/caseValidator.ts` | Solvability checks used by `scripts/validate-case.ts` |
-| `data/public/*.json` | Browser-safe scenario data (narration, suspects, rooms) |
-| `data/secret/*.json` | **Server only**: culprit, timeline, clues, facts, lies |
+| `lib/caseValidator.ts` | Checks if each mystery is consistent and solvable by `scripts/validate-case.ts` |
+| `data/public/*.json` | Browser-safe scenario data: contains information needed for the frontend like narration, suspects and rooms |
+| `data/secret/*.json` | Server only: culprit, timeline, clues, facts, lies |
 
 `data/secret/*` is only imported through `lib/server/cases.ts`, which is only imported by `app/api/*` routes, scripts, and tests. A production build was grepped to confirm no secret strings reach `.next/static`.
 
@@ -88,19 +88,17 @@ npm run lint
 
 ## Cost controls ($3 cap)
 
-Claude Haiku 5.5 costs $0.10 per million input tokens and $0.50 per million output tokens. One question is about 1–1.5K input tokens plus ≤250 output tokens, so roughly **$0.0003**. A worst-case full game (≈52 questions) costs about **$0.02**, so $3 covers roughly 10,000 questions.
+Claude Haiku 5.5 costs $0.10 per million input tokens and $0.50 per million output tokens. One question is about 1–1.5K input tokens plus ≤250 output tokens, so roughly **$0.0003**. A worst-case full game (about 52 questions) costs about **$0.02**, so $3 covers roughly 10,000 questions.
 
 Layers, from strongest to weakest:
 
-1. **Anthropic Console spend limit.** Set a monthly limit of $3 under Settings → Limits. This is the only hard guarantee.
-2. **App budget cap** (`LLM_BUDGET_USD=3`). Every call's real token usage is converted to dollars and added to a counter. Before each call the app reserves a pessimistic estimate and refuses once the cap would be exceeded. Suspects then give stock answers, and the question isn't counted against the player.
-3. **Rate limits**: `RATE_LIMIT_PER_MINUTE=12` and `RATE_LIMIT_PER_DAY=150` per IP, plus `GLOBAL_CALLS_PER_DAY=2000`.
-4. **Passcode** (`GAME_PASSCODE`) on every API route, so strangers can't use your credits.
-5. **Small requests**: `max_tokens: 250`, effort `low`, thinking off, 4-turn history, a 300-character question limit, and server-side clipping of the client-supplied history.
+1. **Anthropic Console spend limit:** Set a monthly limit of $3 to prevent unexpected charges.
+2. **App budget cap** (`LLM_BUDGET_USD=3`): Every call's real token usage is converted to dollars and added to a counter. Before each call the app reserves a pessimistic estimate and refuses once the cap would be exceeded. Suspects then give stock answers, and the question isn't counted against the player.
+3. **Rate limits:** `RATE_LIMIT_PER_MINUTE=12` and `RATE_LIMIT_PER_DAY=150` per IP, plus `GLOBAL_CALLS_PER_DAY=2000`.
+4. **Passcode:** (`GAME_PASSCODE`) on every API route, so strangers can't use your credits.
+5. **Small requests:** `max_tokens: 250`, effort `low`, thinking off, 4-turn history, a 300-character question limit, and server-side clipping of the client-supplied history.
 
-> **Important on Vercel:** without Upstash, counters live in each serverless instance's memory, so the app-level cap is per instance. For a true global cap, create a free [Upstash Redis](https://upstash.com) database and set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. No code changes are needed. Either way, keep the Console limit.
-
-`GET /api/status` (with the passcode header) shows `{mock, model, spentUSD, budgetUSD, store}`. Server logs print tokens and running cost for each call: `[llm] in=1234 out=56 cost=$0.000151 total=$0.0123 / $3`.
+`GET /api/status` (with the passcode header) shows the API usage and spending by `{mock, model, spentUSD, budgetUSD, store}`. Server logs print tokens and running cost for each call: `[llm] in=1234 out=56 cost=$0.000151 total=$0.0123 / $3`.
 
 ## Deploy (Vercel, free Hobby tier)
 
