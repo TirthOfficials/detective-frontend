@@ -26,8 +26,11 @@ export function parseLLMJson(raw: string): LLMOutput | null {
   }
 }
 
+/** Whole-word, case-insensitive match (so "owe" does not fire on "however" or "power"). */
 function containsKeyword(text: string, kw: string): boolean {
-  return text.toLowerCase().includes(kw.toLowerCase());
+  const escaped = kw.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  if (!escaped) return false;
+  return new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, "iu").test(text);
 }
 
 const META_WORDS = ["as an ai", "language model", "known facts", "fixed story", "hidden topics", "facts_used", "policy"];
