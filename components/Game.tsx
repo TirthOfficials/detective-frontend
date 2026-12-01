@@ -85,7 +85,7 @@ export default function Game({ scenarioId }: { scenarioId: string }) {
       }));
       try {
         const r = await api.ask(pub.id, sid, question, { ...snapshot, clueCards: [] }, clueId);
-        const counted = r.mode !== "budget";
+        const counted = r.mode !== "budget" && r.mode !== "error";
         update((s) => ({
           ...s,
           history: { ...s.history, [sid]: [...(s.history[sid] ?? []), { role: "suspect", text: r.reply }] },

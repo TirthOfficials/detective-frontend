@@ -20,6 +20,8 @@ const NOTICES: Record<string, string> = {
   rate_minute: "Slow down, detective. Too many questions this minute. Try again shortly. This question was not counted.",
   rate_day: "You've hit today's question limit. This question was not counted.",
   global_day: "The precinct is closed for today (daily AI limit reached). This question was not counted.",
+  auth: "The AI isn't connected: the server's ANTHROPIC_API_KEY was rejected. Use a Console API key (sk-ant-api03-…) in .env.local and restart. This question was not counted.",
+  error: "The AI call failed, so this is a stock answer. This question was not counted. Try again.",
 };
 
 export async function POST(req: Request) {
@@ -89,8 +91,10 @@ export async function POST(req: Request) {
         }
         if (!output) mode = "fallback";
       } catch (e) {
-        console.error("[llm] call failed", e);
-        mode = "fallback";
+        const status = (e as { status?: number }).status;
+        console.error(`[llm] call failed status=${status ?? "?"}`, (e as Error).message);
+        mode = "error";
+        notice = status === 401 || status === 403 ? NOTICES.auth : NOTICES.error;
       }
     }
   }
@@ -99,14 +103,14 @@ export async function POST(req: Request) {
 
   // 5. State update (symbolic): facts used, claims, contradictions, stress.
   const usedIds = new Set(output.facts_used);
-  if (elig.unlockedNow && mode !== "budget") {
+  if (elig.unlockedNow && mode !== "budget" && mode !== "error") {
     for (const f of elig.allowed) if (f.unlocked) usedIds.add(f.id); // the unlock is decided symbolically
   }
   const used = elig.allowed.filter((f) => usedIds.has(f.id));
   const newClaims = claimsFromFacts(pub, suspectId, used).filter((nc) => !state.claims.some((x) => x.id === nc.id));
   const newContradictions = findContradictions(state.claims, newClaims, state.contradictions);
   const usedLie = used.some((f) => f.kind === "lie");
-  const stress = mode === "budget" ? state.stress[suspectId] ?? 0 : nextStress(state.stress[suspectId] ?? 0, usedLie, output.deflecting, elig.unlockedNow);
+  const stress = mode === "budget" || mode === "error" ? state.stress[suspectId] ?? 0 : nextStress(state.stress[suspectId] ?? 0, usedLie, output.deflecting, elig.unlockedNow);
 
   const response: AskResponse = {
     reply: output.reply,
@@ -115,7 +119,7 @@ export async function POST(req: Request) {
     factsToldIds: [...usedIds],
     newClaims,
     newContradictions,
-    unlockedNow: elig.unlockedNow && mode !== "budget",
+    unlockedNow: elig.unlockedNow && mode !== "budget" && mode !== "error",
     mode,
     notice,
   };

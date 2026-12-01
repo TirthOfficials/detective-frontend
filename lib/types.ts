@@ -188,7 +188,7 @@ export type AskResponse = {
   newClaims: NotebookClaim[];
   newContradictions: Contradiction[];
   unlockedNow: boolean;
-  mode: "mock" | "llm" | "fallback" | "budget";
+  mode: "mock" | "llm" | "fallback" | "budget" | "error";
   notice?: string;
 };
 
