@@ -43,6 +43,30 @@ export type Contradiction = {
 
 // ---------- Public scenario (browser-safe) ----------
 
+/** Facial expression, chosen by the LLM per reply (validated) or derived from stress. */
+export const EMOTIONS = ["neutral", "nervous", "angry", "defensive", "sad", "smug", "shocked"] as const;
+export type Emotion = (typeof EMOTIONS)[number];
+
+export type FaceTraits = {
+  gender: "m" | "f";
+  skin: string;
+  hair: string;
+  hairStyle: "slick" | "curly" | "bald" | "waves" | "bun" | "bob" | "short" | "messy";
+  suit: string;
+  shirt: string;
+  extras: string[]; // mustache, stubble, beard, goatee, glasses, fedora, police-cap, pearls, …
+};
+
+export type Atmosphere = "snow" | "rain" | "fog";
+
+/** A camera shot for one line of the opening film. Only public, pre-crime-scene facts. */
+export type Shot = {
+  type: "establishing" | "crime" | "lineup" | "closeup" | "detective" | "title";
+  caption?: string;
+  prop?: "glass" | "vault" | "hook";
+  time?: string;
+};
+
 export type PublicSuspect = {
   id: string;
   name: string;
@@ -52,9 +76,12 @@ export type PublicSuspect = {
   story: string;
   voice: string;
   accent: string; // hex color used for SVG fallback portrait
+  face: FaceTraits;
 };
 
-export type PublicRoom = { id: string; name: string; description: string };
+export type SearchSpot = { id: string; name: string; x: number; y: number }; // x, y in % of the room view
+
+export type PublicRoom = { id: string; name: string; description: string; spots: SearchSpot[] };
 
 export type PublicScenario = {
   id: string;
@@ -66,8 +93,10 @@ export type PublicScenario = {
   alibiWindow: string; // e.g. "between 8:30 and 9:30" (used by question chips)
   clueCount: number;
   background: string;
+  atmosphere: Atmosphere;
   narration: {
     intro: string[];
+    shots: Shot[]; // one per intro line
     detectiveEnters: string;
   };
   rooms: PublicRoom[];
@@ -105,6 +134,7 @@ export type Fact = {
 export type Clue = {
   id: string;
   room: string;
+  spot: string; // search spot id inside the room
   name: string;
   text: string;
   claim: ClaimSpec;
@@ -141,7 +171,14 @@ export type SecretScenario = {
 
 // ---------- Client game state (public, localStorage) ----------
 
-export type ChatTurn = { role: "detective" | "suspect"; text: string; clueId?: string };
+export type ChatTurn = {
+  role: "detective" | "suspect";
+  text: string;
+  clueId?: string;
+  action?: string; // short stage direction, e.g. "taps the ash off his cigar"
+  emotion?: Emotion;
+  unlocked?: boolean; // this reply was a cracked secret
+};
 
 export type GameState = {
   scenarioId: string;
@@ -154,6 +191,7 @@ export type GameState = {
   cluesFound: string[];
   clueCards: PublicClue[]; // public text of found clues, for the notebook
   roomsInspected: string[];
+  spotsSearched?: string[]; // "room:spot"
   presented: Record<string, string[]>; // suspectId -> clue ids shown to them
   stress: Record<string, number>;
   told: Record<string, string[]>; // suspectId -> fact ids already used (lie ledger)
@@ -168,7 +206,7 @@ export type GameState = {
   verdict?: (Reveal & { won: boolean }) | null;
 };
 
-export type PublicClue = { id: string; name: string; text: string; room: string };
+export type PublicClue = { id: string; name: string; text: string; room: string; spot?: string };
 
 // ---------- API shapes ----------
 
@@ -182,6 +220,8 @@ export type AskRequest = {
 
 export type AskResponse = {
   reply: string;
+  action: string;
+  emotion: Emotion;
   deflecting: boolean;
   stress: number;
   factsToldIds: string[];
@@ -198,6 +238,8 @@ export type InspectResponse = {
   newContradictions: Contradiction[];
 };
 
+export type EvidenceCheck = { clueId: string; name: string; supports: boolean };
+
 export type Reveal = {
   culprit: string;
   culpritName: string;
@@ -206,6 +248,8 @@ export type Reveal = {
   narration: string;
   timeline: { time: string; event: string }[];
   score: number;
+  bonus: number; // deduction bonus for presenting evidence that points at the killer
+  evidence: EvidenceCheck[];
 };
 
 export type AccuseResponse =

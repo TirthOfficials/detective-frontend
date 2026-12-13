@@ -21,20 +21,20 @@ export default function PasscodeGate({ onOk }: { onOk: () => void }) {
   return (
     <div className="flex min-h-screen items-center justify-center px-4">
       <form
-        className="panel w-full max-w-sm space-y-4 rounded-sm p-6 text-center"
+        className="panel w-full max-w-sm space-y-4 rounded-3xl p-7 text-center"
         onSubmit={(e) => {
           e.preventDefault();
           void submit();
         }}
       >
-        <h1 className="font-display text-3xl text-gold">What&apos;s the password?</h1>
+        <h1 className="font-display text-gradient-gold text-3xl font-bold">What&apos;s the password?</h1>
         <p className="text-sm text-cream-dim">This speakeasy is members only. Ask the people who sent you.</p>
         <input
           autoFocus
           type="password"
           value={code}
           onChange={(e) => setCode(e.target.value)}
-          className="w-full rounded-sm border border-gold/30 bg-ink-2 px-3 py-2 text-center text-cream focus:border-gold focus:outline-none"
+          className="field w-full px-4 py-2.5 text-center"
           aria-label="Passcode"
         />
         {err && <p className="font-type text-sm text-blood-bright">{err}</p>}

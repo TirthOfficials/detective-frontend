@@ -2,10 +2,17 @@
 import { NextResponse } from "next/server";
 import { loadCase } from "@/lib/server/cases";
 import { bad, checkPasscode, sanitizeState } from "@/lib/server/http";
-import { computeScore, guardForRound, MAX_ROUNDS, questionsForRound } from "@/lib/rules";
-import type { AccuseResponse, PublicScenario, Reveal, SecretScenario } from "@/lib/types";
+import { computeScore, EVIDENCE_BONUS, guardForRound, MAX_EVIDENCE, MAX_ROUNDS, questionsForRound } from "@/lib/rules";
+import type { AccuseResponse, EvidenceCheck, PublicScenario, Reveal, SecretScenario } from "@/lib/types";
 
-function buildReveal(pub: PublicScenario, sec: SecretScenario, wrong: number, questionsUsed: number): Reveal {
+function buildReveal(
+  pub: PublicScenario,
+  sec: SecretScenario,
+  wrong: number,
+  questionsUsed: number,
+  evidence: EvidenceCheck[] = [],
+): Reveal {
+  const bonus = evidence.filter((e) => e.supports).length * EVIDENCE_BONUS;
   return {
     culprit: sec.culprit,
     culpritName: pub.suspects.find((s) => s.id === sec.culprit)?.name ?? sec.culprit,
@@ -13,7 +20,9 @@ function buildReveal(pub: PublicScenario, sec: SecretScenario, wrong: number, qu
     method: sec.method,
     narration: sec.verdictNarration,
     timeline: sec.timeline.map((t) => ({ time: t.time, event: t.event })),
-    score: computeScore(wrong, questionsUsed),
+    score: computeScore(wrong, questionsUsed, bonus),
+    bonus,
+    evidence,
   };
 }
 
@@ -30,8 +39,17 @@ export async function POST(req: Request) {
   if (!pub.suspects.some((s) => s.id === suspectId)) return bad("unknown_suspect", 404);
   if (state.jailed.includes(suspectId)) return bad("suspect_jailed");
 
+  // Evidence the detective lays out with the arrest: only clues they actually found, at most 3.
+  const evidenceIds = (Array.isArray(body.evidence) ? body.evidence : [])
+    .filter((id: unknown): id is string => typeof id === "string" && state.cluesFound.includes(id))
+    .slice(0, MAX_EVIDENCE);
+  const evidence: EvidenceCheck[] = [...new Set<string>(evidenceIds)].map((id) => {
+    const clue = sec.clues.find((c) => c.id === id)!;
+    return { clueId: id, name: clue.name, supports: clue.points_to.includes(sec.culprit) };
+  });
+
   if (suspectId === sec.culprit) {
-    const res: AccuseResponse = { correct: true, reveal: buildReveal(pub, sec, state.wrongAccusations, state.questionsUsed) };
+    const res: AccuseResponse = { correct: true, reveal: buildReveal(pub, sec, state.wrongAccusations, state.questionsUsed, evidence) };
     return NextResponse.json(res);
   }
 

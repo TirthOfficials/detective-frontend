@@ -7,7 +7,7 @@ export default function SoundToggle() {
   const [on, setOn] = useSound();
   return (
     <button
-      className="btn text-xs"
+      className="btn btn-ghost btn-sm"
       aria-pressed={on}
       onClick={() => {
         if (on) {

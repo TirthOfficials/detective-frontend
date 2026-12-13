@@ -30,6 +30,8 @@ export function validateCase(pub: PublicScenario, sec: SecretScenario): CaseRepo
   // Clues
   for (const clue of sec.clues) {
     if (!roomIds.has(clue.room)) errors.push(`clue ${clue.id}: room "${clue.room}" unknown`);
+    const room = pub.rooms.find((r) => r.id === clue.room);
+    if (room && !room.spots?.some((sp) => sp.id === clue.spot)) errors.push(`clue ${clue.id}: spot "${clue.spot}" not in room "${clue.room}"`);
     toClaims(clue.claim).forEach((c) => checkClaim(c, `clue ${clue.id}`));
     for (const p of clue.points_to) if (!suspectIds.has(p)) errors.push(`clue ${clue.id}: points_to "${p}" unknown`);
   }

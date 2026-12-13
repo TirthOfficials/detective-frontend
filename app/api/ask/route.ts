@@ -99,7 +99,7 @@ export async function POST(req: Request) {
     }
   }
 
-  if (!output) output = { reply: character.deflection, facts_used: [], deflecting: true };
+  if (!output) output = { reply: character.deflection, action: "", emotion: "defensive", facts_used: [], deflecting: true };
 
   // 5. State update (symbolic): facts used, claims, contradictions, stress.
   const usedIds = new Set(output.facts_used);
@@ -114,6 +114,8 @@ export async function POST(req: Request) {
 
   const response: AskResponse = {
     reply: output.reply,
+    action: output.action,
+    emotion: output.emotion,
     deflecting: output.deflecting,
     stress,
     factsToldIds: [...usedIds],

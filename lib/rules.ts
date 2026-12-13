@@ -15,9 +15,13 @@ export function questionsForRound(round: number): number {
   return round === 1 ? ROUND1_QUESTIONS : LATER_ROUND_QUESTIONS;
 }
 
-export function computeScore(wrongAccusations: number, questionsUsed: number): number {
-  const score = 100 - 20 * wrongAccusations - Math.max(0, questionsUsed - FREE_QUESTIONS);
-  return Math.max(0, score);
+export const EVIDENCE_BONUS = 5; // per piece of presented evidence that points at the killer
+export const MAX_EVIDENCE = 3;
+
+/** 100 − 20 per wrong arrest − 1 per question past the free 15, + a deduction bonus that can win penalties back. */
+export function computeScore(wrongAccusations: number, questionsUsed: number, bonus = 0): number {
+  const score = 100 - 20 * wrongAccusations - Math.max(0, questionsUsed - FREE_QUESTIONS) + bonus;
+  return Math.max(0, Math.min(100, score));
 }
 
 export function initialState(scenario: PublicScenario): GameState {

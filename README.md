@@ -18,13 +18,13 @@ All three pass `npm run validate-case`. Each culprit's alibi lie (both the round
 
 ## How to play
 
-1. Pick a case. The narrator introduces the setting and each suspect (browser text-to-speech when sound is on, subtitles always).
-2. **Interrogate.** Round 1 gives you 5 questions per suspect. You can click a suggested question or type your own. **Present clues** to the suspect to crack concealed secrets.
-3. **Inspect rooms** (free, no AI call) to find clues.
-4. The **notebook** records statements and flags **contradictions** automatically (red flash).
-5. Click **I'm ready** to review your notes and pick a suspect to **accuse**.
-   - Right: The player win and sees their score which is calculated by Score = 100 − 20 × wrong arrests − questions beyond 15. The player also sees what really happened. 
-   - Wrong: The accused suspect goes to jail and their innocence is revealed. In the next round you get 3 questions per suspect, and the rest of the suspects become **more guarded**.
+1. Pick a case. An **opening film** introduces the setting and each suspect: establishing shot, crime scene, lineup, a close-up of each suspect, and the detective's entrance (browser text-to-speech when sound is on, subtitles always).
+2. **Interrogate.** Round 1 gives you 5 questions per suspect. You can click a suggested question or type your own. Each suspect has an **animated face** that reacts to every answer (the model picks an emotion and a stage direction; both are validated). **Confront the suspect with evidence** to crack concealed secrets.
+3. **Search the scene** (free, no AI call): sweep a flashlight over each room and search its spots. Only some spots hide clues.
+4. The **notebook** records clues, statements, a **timeline**, and flags **contradictions** automatically (red flash).
+5. Click **Make an arrest** to review your notes, pick up to 3 pieces of evidence, and choose a suspect to **accuse**.
+   - Right: The player wins and sees their score, which is calculated by Score = 100 − 20 × wrong arrests − questions beyond 15 + 5 per piece of evidence that points at the killer (max 100). The player also sees what really happened.
+   - Wrong: The accused suspect goes to jail and their innocence is revealed. In the next round you get 3 questions per suspect, and the rest of the suspects become **more guarded**: they use patched cover stories and withhold some facts.
 
 ## Architecture
 
@@ -38,12 +38,12 @@ GameState in React + localStorage  ──►   POST /api/ask {scenarioId, suspec
                                                 tell → text · lie → cover story (v1/v2) · conceal → topic only
                                            4. CONTEXT BUILDER → prompt
                                            5. budget + rate-limit gate
-                                           6. LLM (Claude Haiku 5.5, JSON schema output, 250 max tokens)
+                                           6. LLM (Claude Haiku 5.5, JSON schema output: reply, action, emotion, facts_used, deflecting)
                                            7. VALIDATOR: fact ids allowed? leak keywords? self-contradiction?
                                                 fail → regenerate once (stricter) → canned deflection
                                            8. claims from used facts → CONTRADICTION DETECTOR, stress
                                    ◄──   {reply, stress, factsToldIds, newClaims, newContradictions, unlockedNow}
-                                         POST /api/inspect  (room → clues, no LLM)
+                                         POST /api/inspect  (room + spot → clues, no LLM)
                                          POST /api/accuse   (verdict / jail / next round, no LLM)
 ```
 

@@ -14,28 +14,148 @@
       "At one in the morning the Velvet Room closed its doors. By a quarter to two, Mickey lay dead on the floor of his own cellar vault, the iron door hanging open, his ledger gone.",
       "The front door was locked. The alley door was bolted, or should have been. Five people were still inside the Velvet Room."
     ],
-    "detectiveEnters": "And then you walked in out of the rain, detective. Nobody here paid you, and nobody here owns you. Find out who closed Mickey's account."
+    "detectiveEnters": "And then you walked in out of the rain, detective. Nobody here paid you, and nobody here owns you. Find out who closed Mickey's account.",
+    "shots": [
+      {
+        "type": "establishing",
+        "caption": "The Velvet Room · Chicago · 1929"
+      },
+      {
+        "type": "crime",
+        "prop": "vault",
+        "time": "1:45",
+        "caption": "The Cellar Vault · 1:45 am"
+      },
+      {
+        "type": "lineup",
+        "caption": "Five people. One killer."
+      }
+    ]
   },
   "rooms": [
     {
       "id": "cellar",
       "name": "Cellar Vault",
-      "description": "Brick walls, crates of contraband, and an iron vault door left wide open."
+      "description": "Brick walls, crates of contraband, and an iron vault door left wide open.",
+      "spots": [
+        {
+          "id": "hinge",
+          "name": "Vault hinge",
+          "x": 70,
+          "y": 40
+        },
+        {
+          "id": "floor",
+          "name": "Floor by the body",
+          "x": 42,
+          "y": 70
+        },
+        {
+          "id": "crates",
+          "name": "Contraband crates",
+          "x": 16,
+          "y": 50
+        },
+        {
+          "id": "stairs",
+          "name": "Cellar stairs",
+          "x": 88,
+          "y": 64
+        }
+      ]
     },
     {
       "id": "stage",
       "name": "The Stage",
-      "description": "A velvet curtain, a battered piano, and the singer's dressing room behind it."
+      "description": "A velvet curtain, a battered piano, and the singer's dressing room behind it.",
+      "spots": [
+        {
+          "id": "mirror",
+          "name": "Dressing-room mirror",
+          "x": 76,
+          "y": 36
+        },
+        {
+          "id": "piano",
+          "name": "Piano",
+          "x": 26,
+          "y": 60
+        },
+        {
+          "id": "curtain",
+          "name": "Velvet curtain",
+          "x": 50,
+          "y": 28
+        },
+        {
+          "id": "mic",
+          "name": "Microphone stand",
+          "x": 54,
+          "y": 62
+        }
+      ]
     },
     {
       "id": "bar",
       "name": "The Bar",
-      "description": "Mahogany, mirrors, and a hundred bottles that don't officially exist."
+      "description": "Mahogany, mirrors, and a hundred bottles that don't officially exist.",
+      "spots": [
+        {
+          "id": "till",
+          "name": "Under the till",
+          "x": 46,
+          "y": 58
+        },
+        {
+          "id": "bottles",
+          "name": "Mirror shelves",
+          "x": 24,
+          "y": 30
+        },
+        {
+          "id": "taps",
+          "name": "Beer taps",
+          "x": 70,
+          "y": 48
+        },
+        {
+          "id": "booth",
+          "name": "Corner booth",
+          "x": 86,
+          "y": 66
+        }
+      ]
     },
     {
       "id": "alley",
       "name": "Back Alley",
-      "description": "Rain, garbage cans, the cellar stairs, and a police callbox at the alley mouth."
+      "description": "Rain, garbage cans, the cellar stairs, and a police callbox at the alley mouth.",
+      "spots": [
+        {
+          "id": "callbox",
+          "name": "Police callbox",
+          "x": 80,
+          "y": 38
+        },
+        {
+          "id": "cans",
+          "name": "Garbage cans",
+          "x": 30,
+          "y": 66
+        },
+        {
+          "id": "cellardoor",
+          "name": "Cellar door",
+          "x": 56,
+          "y": 62
+        },
+        {
+          "id": "fireescape",
+          "name": "Fire escape",
+          "x": 14,
+          "y": 28
+        }
+      ]
     }
   ],
   "places": {
@@ -56,7 +176,19 @@
       "portrait": "/characters/velvet/orourke.svg",
       "story": "Sergeant Patrick O'Rourke. Twenty years on the force, a laugh like a barrel, and a pension he talks about like a sweetheart. He keeps this block quiet. Everybody says so.",
       "voice": "jovial, back-slapping, Irish-Chicago, talks down to civilians",
-      "accent": "#3d5a80"
+      "accent": "#3d5a80",
+      "face": {
+        "gender": "m",
+        "skin": "#f0c4a8",
+        "hair": "#a4471f",
+        "hairStyle": "short",
+        "suit": "#23324d",
+        "shirt": "#23324d",
+        "extras": [
+          "police-cap",
+          "mustache"
+        ]
+      }
     },
     {
       "id": "dolly",
@@ -66,7 +198,20 @@
       "portrait": "/characters/velvet/dolly.svg",
       "story": "Dolly Mae. The voice that packs the Velvet Room every night. Mickey found her singing on a street corner, and he never let her forget who made her a star.",
       "voice": "flirtatious, theatrical, calls everyone 'sugar'",
-      "accent": "#b5446e"
+      "accent": "#b5446e",
+      "face": {
+        "gender": "f",
+        "skin": "#f2cdb0",
+        "hair": "#efe0a8",
+        "hairStyle": "bob",
+        "suit": "#8e2f5a",
+        "shirt": "#8e2f5a",
+        "extras": [
+          "lipstick",
+          "earrings",
+          "beauty-mark"
+        ]
+      }
     },
     {
       "id": "frankie",
@@ -76,7 +221,18 @@
       "portrait": "/characters/velvet/frankie.svg",
       "story": "Frankie Malone. Eight years behind Mickey's bar. He hears every secret in Chicago and swears he forgets them by morning.",
       "voice": "wisecracking, fast-talking, nervous laugh",
-      "accent": "#c97b27"
+      "accent": "#c97b27",
+      "face": {
+        "gender": "m",
+        "skin": "#d8a07a",
+        "hair": "#4a3020",
+        "hairStyle": "slick",
+        "suit": "#6b4a2a",
+        "shirt": "#efe9dc",
+        "extras": [
+          "bowtie"
+        ]
+      }
     },
     {
       "id": "ace",
@@ -86,7 +242,20 @@
       "portrait": "/characters/velvet/ace.svg",
       "story": "Ace Delaney. Fingers like lightning on the keys, and a nose for a side hustle. He plays till closing and slips out the back after.",
       "voice": "cool, laconic jazz-man slang",
-      "accent": "#5b8c5a"
+      "accent": "#5b8c5a",
+      "face": {
+        "gender": "m",
+        "skin": "#7a4e33",
+        "hair": "#111",
+        "hairStyle": "short",
+        "suit": "#2b3a2b",
+        "shirt": "#d8d2c2",
+        "extras": [
+          "fedora",
+          "goatee",
+          "tie"
+        ]
+      }
     },
     {
       "id": "vivian",
@@ -96,7 +265,20 @@
       "portrait": "/characters/velvet/vivian.svg",
       "story": "Vivian Doyle. Mickey's big sister and the brains of the Velvet Room. She signs half the checks and does all the math.",
       "voice": "sharp, businesslike, impatient",
-      "accent": "#9a8c98"
+      "accent": "#9a8c98",
+      "face": {
+        "gender": "f",
+        "skin": "#e6bfa0",
+        "hair": "#121014",
+        "hairStyle": "bob",
+        "suit": "#4a4650",
+        "shirt": "#e9e4d8",
+        "extras": [
+          "pearls",
+          "lipstick"
+        ]
+      }
     }
-  ]
+  ],
+  "atmosphere": "rain"
 }

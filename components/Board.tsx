@@ -1,11 +1,24 @@
 "use client";
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
+import { useState } from "react";
 import type { GameState, PublicClue, PublicScenario } from "@/lib/types";
 import Portrait from "./Portrait";
 import ChatPanel from "./ChatPanel";
 import Notebook from "./Notebook";
 import SoundToggle from "./SoundToggle";
+import RoomSearch from "./RoomSearch";
+
+function Stat({ label, value, accent }: { label: string; value: React.ReactNode; accent?: string }) {
+  return (
+    <span className="pill">
+      <span className="text-[11px] uppercase tracking-widest">{label}</span>
+      <motion.b key={String(value)} initial={{ y: -6, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className={accent ?? "text-cream"}>
+        {value}
+      </motion.b>
+    </span>
+  );
+}
 
 export default function Board({
   pub,
@@ -15,11 +28,9 @@ export default function Board({
   clues,
   totalClues,
   busy,
-  inspecting,
   notice,
-  lastFound,
   onAsk,
-  onInspect,
+  onSearch,
   onReady,
 }: {
   pub: PublicScenario;
@@ -29,113 +40,153 @@ export default function Board({
   clues: PublicClue[];
   totalClues: number;
   busy: boolean;
-  inspecting: string | null;
   notice: string | null;
-  lastFound: { room: string; clues: PublicClue[] } | null;
   onAsk: (q: string, clueId?: string) => void;
-  onInspect: (roomId: string) => void;
+  onSearch: (roomId: string, spotId: string) => Promise<PublicClue[] | null>;
   onReady: () => void;
 }) {
+  const [roomOpen, setRoomOpen] = useState<string | null>(null);
   const totalLeft = Object.entries(state.questionsLeft)
     .filter(([id]) => !state.jailed.includes(id))
     .reduce((a, [, n]) => a + n, 0);
   const suspect = pub.suspects.find((s) => s.id === selected) ?? pub.suspects[0];
+  const spots = state.spotsSearched ?? [];
+  const openRoom = pub.rooms.find((r) => r.id === roomOpen);
 
   return (
     <div className="mx-auto max-w-[1500px] px-3 py-3 sm:px-4">
-      <header className="panel mb-3 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-sm px-4 py-2">
-        <Link href="/" className="font-display text-lg font-bold text-gold hover:underline">
-          {pub.title}
+      <motion.header
+        initial={{ y: -16, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        className="panel mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl px-4 py-2.5"
+      >
+        <Link href="/" className="font-display text-gradient-gold mr-2 text-xl font-bold transition hover:opacity-80">
+          ‹ {pub.title}
         </Link>
-        <span className="font-type text-sm text-cream-dim">
-          Round <b className="text-cream">{state.round}</b>
+        <Stat label="Round" value={state.round} />
+        <Stat label="Questions" value={totalLeft} />
+        <Stat label="Clues" value={`${clues.length}/${totalClues}`} accent="text-gold-soft" />
+        <span className="pill" title="Suspects get more careful after each wrong accusation">
+          <span className="text-[11px] uppercase tracking-widest">Guard</span>
+          {[1, 2, 3].map((i) => (
+            <motion.span
+              key={i}
+              className={`h-2 w-2 rounded-full ${i <= state.guard ? "bg-blood-bright" : "bg-cream/15"}`}
+              animate={i <= state.guard ? { scale: [1, 1.3, 1] } : {}}
+              transition={{ duration: 1.8, repeat: Infinity, delay: i * 0.2 }}
+            />
+          ))}
         </span>
-        <span className="font-type text-sm text-cream-dim">
-          Questions left <b className="text-cream">{totalLeft}</b>
-        </span>
-        <span className="font-type text-sm text-cream-dim" title="Suspects get more careful after each wrong accusation">
-          Guard <b className="text-blood-bright">{"●".repeat(state.guard)}{"○".repeat(3 - state.guard)}</b>
-        </span>
+        {state.contradictions.length > 0 && <Stat label="Contradictions" value={state.contradictions.length} accent="text-blood-bright" />}
         <div className="ml-auto flex gap-2">
           <SoundToggle />
           <button className="btn btn-blood" onClick={onReady}>
-            I&apos;m ready ›
+            Make an arrest ›
           </button>
         </div>
-      </header>
+      </motion.header>
 
-      <div className="grid gap-3 lg:grid-cols-[260px_minmax(0,1fr)_340px]">
-        <div className="panel space-y-4 rounded-sm p-3 lg:h-[calc(100vh-7.5rem)] lg:overflow-y-auto">
+      <div className="grid gap-3 lg:grid-cols-[270px_minmax(0,1fr)_350px]">
+        <div className="panel space-y-5 rounded-2xl p-3 lg:h-[calc(100vh-6.5rem)] lg:overflow-y-auto">
           <section>
-            <h3 className="font-display mb-2 text-xs uppercase tracking-[0.25em] text-cream-dim">Suspects</h3>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5 lg:grid-cols-1">
-              {pub.suspects.map((s) => {
+            <h3 className="font-display mb-2 px-1 text-xs uppercase tracking-[0.25em] text-cream-dim">Suspects</h3>
+            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5 lg:grid-cols-1">
+              {pub.suspects.map((s, i) => {
                 const jailed = state.jailed.includes(s.id);
                 const active = s.id === selected;
+                const left = state.questionsLeft[s.id] ?? 0;
+                const last = (state.history[s.id] ?? []).filter((t) => t.role === "suspect").at(-1);
                 return (
-                  <button
+                  <motion.button
                     key={s.id}
                     onClick={() => onSelect(s.id)}
-                    className={`flex items-center gap-2 rounded-sm p-1.5 text-left transition ${active ? "bg-gold/10" : "hover:bg-cream/5"}`}
+                    initial={{ x: -12, opacity: 0 }}
+                    animate={{ x: 0, opacity: 1 }}
+                    transition={{ delay: i * 0.05 }}
+                    whileTap={{ scale: 0.97 }}
+                    className={`relative flex items-center gap-2.5 rounded-xl p-1.5 text-left transition-colors ${active ? "" : "hover:bg-cream/5"}`}
                   >
-                    <Portrait suspect={s} stress={state.stress[s.id]} size={38} active={active} jailed={jailed} />
-                    <div className="min-w-0">
-                      <div className={`truncate text-sm ${active ? "text-gold" : "text-cream"}`}>{s.name}</div>
-                      <div className="font-type text-[11px] text-cream-dim">
-                        {jailed ? "jailed" : `${state.questionsLeft[s.id] ?? 0} Qs left`}
-                      </div>
+                    {active && (
+                      <motion.span
+                        layoutId="suspect-active"
+                        className="absolute inset-0 rounded-xl border border-gold/40 bg-gold/10"
+                        transition={{ type: "spring", stiffness: 400, damping: 32 }}
+                      />
+                    )}
+                    <span className="relative">
+                      <Portrait suspect={s} stress={state.stress[s.id]} size={42} active={active} jailed={jailed} emotion={last?.emotion} rounded="rounded-xl" />
+                    </span>
+                    <div className="relative min-w-0 flex-1">
+                      <div className={`truncate text-sm ${active ? "text-gold-soft" : "text-cream"}`}>{s.name}</div>
+                      {jailed ? (
+                        <div className="font-type text-[11px] text-cream-dim">in a cell</div>
+                      ) : (
+                        <div className="mt-1 flex gap-1" aria-label={`${left} questions left`}>
+                          {Array.from({ length: left }, (_, k) => (
+                            <span key={k} className="h-1.5 w-3 rounded-full bg-gold/70" />
+                          ))}
+                          {left === 0 && <span className="font-type text-[11px] text-cream-dim">no questions left</span>}
+                        </div>
+                      )}
                     </div>
-                  </button>
+                  </motion.button>
                 );
               })}
             </div>
           </section>
 
           <section>
-            <h3 className="font-display mb-2 text-xs uppercase tracking-[0.25em] text-cream-dim">Rooms</h3>
+            <h3 className="font-display mb-2 px-1 text-xs uppercase tracking-[0.25em] text-cream-dim">Search the scene</h3>
             <div className="grid grid-cols-2 gap-2">
-              {pub.rooms.map((r) => {
-                const done = state.roomsInspected.includes(r.id);
+              {pub.rooms.map((r, i) => {
+                const n = r.spots.filter((sp) => spots.includes(`${r.id}:${sp.id}`)).length;
+                const done = n === r.spots.length || state.roomsInspected.includes(r.id);
+                const found = clues.filter((c) => c.room === r.id).length;
                 return (
-                  <button
+                  <motion.button
                     key={r.id}
-                    onClick={() => onInspect(r.id)}
-                    disabled={inspecting !== null}
+                    onClick={() => setRoomOpen(r.id)}
                     title={r.description}
-                    className={`rounded-sm border p-2 text-left text-xs transition ${
-                      done ? "border-cream/10 text-cream-dim" : "border-gold/40 text-cream hover:border-gold hover:bg-gold/10"
+                    initial={{ y: 10, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    transition={{ delay: 0.2 + i * 0.05 }}
+                    whileHover={{ y: -2 }}
+                    whileTap={{ scale: 0.96 }}
+                    className={`relative overflow-hidden rounded-xl border p-2.5 text-left transition-colors ${
+                      done ? "border-cream/10 bg-cream/[0.02]" : "border-gold/30 bg-gold/[0.04] hover:border-gold/70"
                     }`}
                   >
-                    <div className="font-display text-sm">{r.name}</div>
-                    <div className="font-type text-[10px]">{inspecting === r.id ? "searching…" : done ? "✓ searched" : "inspect"}</div>
-                  </button>
+                    <div className={`font-display text-sm ${done ? "text-cream-dim" : "text-cream"}`}>{r.name}</div>
+                    <div className="font-type mt-0.5 flex items-center justify-between text-[10px] text-cream-dim">
+                      <span>{done ? "✓ searched" : n ? `${n}/${r.spots.length} spots` : "search"}</span>
+                      {found > 0 && <span className="text-gold-soft">📎 {found}</span>}
+                    </div>
+                    <div className="absolute inset-x-0 bottom-0 h-0.5 bg-cream/5">
+                      <motion.div className="h-full bg-gold/70" initial={false} animate={{ width: `${(n / r.spots.length) * 100}%` }} />
+                    </div>
+                  </motion.button>
                 );
               })}
             </div>
-            {lastFound && (
-              <motion.div
-                key={lastFound.room}
-                initial={{ x: -20, opacity: 0 }}
-                animate={{ x: 0, opacity: 1 }}
-                className="paper mt-3 rounded-sm p-2 text-paper-ink"
-              >
-                <div className="font-display text-xs font-bold uppercase tracking-widest">
-                  Found in {pub.rooms.find((r) => r.id === lastFound.room)?.name}
-                </div>
-                {lastFound.clues.length === 0 && <div className="font-type text-xs">Nothing of interest.</div>}
-                {lastFound.clues.map((c) => (
-                  <div key={c.id} className="font-type mt-1 text-xs leading-snug">
-                    <b>📎 {c.name}.</b> {c.text}
-                  </div>
-                ))}
-              </motion.div>
-            )}
           </section>
         </div>
 
         <ChatPanel pub={pub} state={state} suspect={suspect} clues={clues} busy={busy} notice={notice} onAsk={onAsk} />
         <Notebook pub={pub} state={state} clues={clues} totalClues={totalClues} />
       </div>
+
+      <AnimatePresence>
+        {openRoom && (
+          <RoomSearch
+            room={openRoom}
+            background={pub.background}
+            searched={openRoom.spots.filter((sp) => spots.includes(`${openRoom.id}:${sp.id}`)).map((sp) => sp.id)}
+            foundClues={clues}
+            onSearch={(spotId) => onSearch(openRoom.id, spotId)}
+            onClose={() => setRoomOpen(null)}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }

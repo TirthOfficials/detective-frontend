@@ -2,9 +2,10 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { Eligibility } from "./engine";
 import type { PromptParts } from "./context";
+import { EMOTIONS, type Emotion } from "./types";
 
 export const MODEL = "claude-haiku-5-5";
-export const MAX_TOKENS = 250;
+export const MAX_TOKENS = 400;
 
 export function isMock(): boolean {
   return process.env.MOCK_LLM === "1" || !process.env.ANTHROPIC_API_KEY;
@@ -20,10 +21,12 @@ const OUTPUT_SCHEMA = {
   type: "object",
   properties: {
     reply: { type: "string" },
+    action: { type: "string" },
+    emotion: { type: "string", enum: [...EMOTIONS] },
     facts_used: { type: "array", items: { type: "string" } },
     deflecting: { type: "boolean" },
   },
-  required: ["reply", "facts_used", "deflecting"],
+  required: ["reply", "action", "emotion", "facts_used", "deflecting"],
   additionalProperties: false,
 };
 
@@ -34,7 +37,8 @@ export async function callSuspect(prompt: PromptParts): Promise<LLMResult> {
     model: MODEL,
     max_tokens: MAX_TOKENS,
     thinking: { type: "disabled" }, // short in-character lines; no reasoning tokens to pay for
-    output_config: { effort: "low", format: { type: "json_schema", schema: OUTPUT_SCHEMA } },
+    // "medium" (Haiku 5.5's default) gives noticeably richer, more in-voice dialogue than "low".
+    output_config: { effort: "medium", format: { type: "json_schema", schema: OUTPUT_SCHEMA } },
     system: prompt.system,
     messages: [{ role: "user", content: prompt.user }],
   });
@@ -54,21 +58,17 @@ export function estimateTokens(prompt: PromptParts): number {
  * Picks a fact whose topics match the question; deflects on hidden topics.
  */
 export function mockReply(elig: Eligibility, topics: string[], deflection: string): string {
+  const out = (reply: string, facts: string[], deflecting: boolean, emotion: Emotion, action: string) =>
+    JSON.stringify({ reply, action, emotion, facts_used: facts, deflecting });
   const unlocked = elig.allowed.find((f) => f.unlocked);
-  if (elig.unlockedNow && unlocked) {
-    return JSON.stringify({ reply: unlocked.text, facts_used: [unlocked.id], deflecting: false });
-  }
+  if (elig.unlockedNow && unlocked) return out(unlocked.text, [unlocked.id], false, "shocked", "goes pale, then looks away");
   const match =
     elig.allowed.find((f) => f.topics.some((t) => topics.includes(t)) && f.kind === "lie") ??
     elig.allowed.find((f) => f.topics.some((t) => topics.includes(t)));
-  if (match) return JSON.stringify({ reply: match.text, facts_used: [match.id], deflecting: false });
+  if (match) return out(match.text, [match.id], false, match.kind === "lie" ? "smug" : "neutral", match.kind === "lie" ? "holds your gaze a beat too long" : "");
   if (topics.some((t) => elig.hiddenTopics.includes(t)) || topics.length === 0) {
-    return JSON.stringify({ reply: deflection, facts_used: [], deflecting: true });
+    return out(deflection, [], true, "defensive", "folds arms");
   }
   const first = elig.allowed.find((f) => f.kind === "tell");
-  return JSON.stringify(
-    first
-      ? { reply: first.text, facts_used: [first.id], deflecting: false }
-      : { reply: deflection, facts_used: [], deflecting: true },
-  );
+  return first ? out(first.text, [first.id], false, "neutral", "") : out(deflection, [], true, "defensive", "folds arms");
 }

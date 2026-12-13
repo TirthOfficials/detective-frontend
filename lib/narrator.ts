@@ -1,7 +1,9 @@
 "use client";
 // Narrator: a queue over the browser's speechSynthesis (Web Speech API). Zero API cost.
 
-export type NarrationLine = { text: string; speakerId?: string };
+import type { Emotion, Shot } from "./types";
+
+export type NarrationLine = { text: string; speakerId?: string; shot?: Shot; emotion?: Emotion };
 
 function pickVoice(): SpeechSynthesisVoice | null {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return null;

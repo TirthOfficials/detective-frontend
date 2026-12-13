@@ -26,8 +26,8 @@ export const api = {
   status: () => call<{ mock: boolean; model: string; spentUSD: number; budgetUSD: number; store: string }>("/api/status"),
   ask: (scenarioId: string, suspectId: string, question: string, state: GameState, presentedClueId?: string) =>
     call<AskResponse>("/api/ask", { scenarioId, suspectId, question, presentedClueId, state }),
-  inspect: (scenarioId: string, roomId: string, state: GameState) =>
-    call<InspectResponse>("/api/inspect", { scenarioId, roomId, state }),
-  accuse: (scenarioId: string, suspectId: string, state: GameState) =>
-    call<AccuseResponse>("/api/accuse", { scenarioId, suspectId, state }),
+  inspect: (scenarioId: string, roomId: string, spotId: string, state: GameState) =>
+    call<InspectResponse>("/api/inspect", { scenarioId, roomId, spotId, state }),
+  accuse: (scenarioId: string, suspectId: string, evidence: string[], state: GameState) =>
+    call<AccuseResponse>("/api/accuse", { scenarioId, suspectId, evidence, state }),
 };

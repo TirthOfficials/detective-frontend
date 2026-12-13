@@ -157,3 +157,35 @@ describe("rules", () => {
     expect(s.stress.enzo).toBe(2);
   });
 });
+
+describe("revamp: emotions, stage directions, search spots, evidence bonus", () => {
+  const elig = eligibleFacts(enzo, "enzo", fresh());
+  it("parses emotion and action, defaulting a bad emotion", () => {
+    const r = validateOutput(JSON.stringify({ reply: "In the garden.", action: "lights a cigar", emotion: "smug", facts_used: ["E2"], deflecting: false }), elig);
+    expect(r.ok && r.output.emotion).toBe("smug");
+    expect(r.ok && r.output.action).toBe("lights a cigar");
+    const r2 = validateOutput(JSON.stringify({ reply: "No.", emotion: "furious", facts_used: [], deflecting: true }), elig);
+    expect(r2.ok && r2.output.emotion).toBe("defensive");
+  });
+  it("checks the stage direction for leaks too", () => {
+    const r = validateOutput(JSON.stringify({ reply: "No comment.", action: "thinks of the Calabrese money", emotion: "nervous", facts_used: [], deflecting: true }), elig);
+    expect(r.ok).toBe(false);
+  });
+  it("hides every clue behind a public search spot", () => {
+    for (const id of SCENARIO_ORDER) {
+      const c = loadCase(id)!;
+      for (const clue of c.sec.clues) {
+        const room = c.pub.rooms.find((r) => r.id === clue.room)!;
+        expect(room.spots.map((s) => s.id)).toContain(clue.spot);
+      }
+    }
+  });
+  it("evidence bonus wins back penalties but caps at 100", () => {
+    expect(computeScore(1, 15, 10)).toBe(90);
+    expect(computeScore(0, 15, 15)).toBe(100);
+  });
+  it("mock replies carry an emotion", () => {
+    const r = JSON.parse(mockReply(elig, ["motive"], enzo.deflection));
+    expect(r.emotion).toBe("defensive");
+  });
+});

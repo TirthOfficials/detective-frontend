@@ -14,28 +14,148 @@
       "At half past midnight they found him in the Pier 9 warehouse, slumped between the cargo bays, a longshoreman's hook beside him. The man who ran every dock from Red Hook to the Navy Yard, killed with a tool of his own trade.",
       "The pier gates were chained at eleven. Five people were still on Pier 9 when the fog came down."
     ],
-    "detectiveEnters": "And then you came up the gangway, detective. No union card, no debts on the waterfront. Find out who sank Tommy Kane."
+    "detectiveEnters": "And then you came up the gangway, detective. No union card, no debts on the waterfront. Find out who sank Tommy Kane.",
+    "shots": [
+      {
+        "type": "establishing",
+        "caption": "Pier 9 · Brooklyn waterfront · 1931"
+      },
+      {
+        "type": "crime",
+        "prop": "hook",
+        "time": "12:30",
+        "caption": "The Warehouse · 12:30 am"
+      },
+      {
+        "type": "lineup",
+        "caption": "Five people. One killer."
+      }
+    ]
   },
   "rooms": [
     {
       "id": "warehouse",
       "name": "The Warehouse",
-      "description": "Cargo bays, hanging hooks, and the chalk outline of a union boss."
+      "description": "Cargo bays, hanging hooks, and the chalk outline of a union boss.",
+      "spots": [
+        {
+          "id": "boards",
+          "name": "Boards by the body",
+          "x": 44,
+          "y": 70
+        },
+        {
+          "id": "rack",
+          "name": "Hook rack, Bay 4",
+          "x": 76,
+          "y": 34
+        },
+        {
+          "id": "crates",
+          "name": "Cargo crates",
+          "x": 16,
+          "y": 54
+        },
+        {
+          "id": "door",
+          "name": "Loading door",
+          "x": 88,
+          "y": 62
+        }
+      ]
     },
     {
       "id": "harbor_office",
       "name": "Harbor Office",
-      "description": "Filing cabinets, a telephone, and stacks of shipping manifests."
+      "description": "Filing cabinets, a telephone, and stacks of shipping manifests.",
+      "spots": [
+        {
+          "id": "manifests",
+          "name": "Manifest stacks",
+          "x": 30,
+          "y": 56
+        },
+        {
+          "id": "phonelog",
+          "name": "Telephone log",
+          "x": 72,
+          "y": 46
+        },
+        {
+          "id": "cabinet",
+          "name": "Filing cabinet",
+          "x": 12,
+          "y": 36
+        },
+        {
+          "id": "lamp",
+          "name": "Desk lamp",
+          "x": 54,
+          "y": 30
+        }
+      ]
     },
     {
       "id": "pier",
       "name": "The Pier",
-      "description": "Wet planks, coiled rope, and a freighter riding low at its moorings."
+      "description": "Wet planks, coiled rope, and a freighter riding low at its moorings.",
+      "spots": [
+        {
+          "id": "tarp",
+          "name": "Tarp by the Nordlys",
+          "x": 68,
+          "y": 58
+        },
+        {
+          "id": "rope",
+          "name": "Coiled rope",
+          "x": 28,
+          "y": 68
+        },
+        {
+          "id": "gangway",
+          "name": "Gangway",
+          "x": 84,
+          "y": 36
+        },
+        {
+          "id": "bollard",
+          "name": "Bollard",
+          "x": 44,
+          "y": 46
+        }
+      ]
     },
     {
       "id": "chapel",
       "name": "Seamen's Chapel",
-      "description": "A tiny waterfront chapel, candles burning, and a donation box that's always full."
+      "description": "A tiny waterfront chapel, candles burning, and a donation box that's always full.",
+      "spots": [
+        {
+          "id": "altar",
+          "name": "Behind the altar",
+          "x": 50,
+          "y": 40
+        },
+        {
+          "id": "box",
+          "name": "Donation box",
+          "x": 20,
+          "y": 60
+        },
+        {
+          "id": "pews",
+          "name": "Pews",
+          "x": 34,
+          "y": 72
+        },
+        {
+          "id": "candles",
+          "name": "Candles",
+          "x": 78,
+          "y": 52
+        }
+      ]
     }
   ],
   "places": {
@@ -56,7 +176,19 @@
       "portrait": "/characters/pier/maria.svg",
       "story": "Maria Costa. The dock clerk. Polite, tireless, always with a pencil behind her ear and a cup of coffee for the men. Nobody on Pier 9 has a bad word to say about her.",
       "voice": "polite, soft-spoken, helpful, composed",
-      "accent": "#c06c84"
+      "accent": "#c06c84",
+      "face": {
+        "gender": "f",
+        "skin": "#d29c74",
+        "hair": "#24170f",
+        "hairStyle": "bun",
+        "suit": "#6b3a46",
+        "shirt": "#e9e4d8",
+        "extras": [
+          "hairpin",
+          "lipstick"
+        ]
+      }
     },
     {
       "id": "haugen",
@@ -66,7 +198,19 @@
       "portrait": "/characters/pier/haugen.svg",
       "story": "Captain Erik Haugen. Master of the Norwegian freighter Nordlys. Thirty years at sea, and a cargo hold that always seems heavier than its paperwork.",
       "voice": "gruff, blunt, Norwegian accent, few words",
-      "accent": "#6c8ead"
+      "accent": "#6c8ead",
+      "face": {
+        "gender": "m",
+        "skin": "#eac1a5",
+        "hair": "#e6e2da",
+        "hairStyle": "short",
+        "suit": "#1f2a3a",
+        "shirt": "#1f2a3a",
+        "extras": [
+          "captain-cap",
+          "beard"
+        ]
+      }
     },
     {
       "id": "paulie",
@@ -76,7 +220,19 @@
       "portrait": "/characters/pier/paulie.svg",
       "story": "Big Paulie Grasso. Kane's foreman and his fists. Six and a half feet of muscle, and everyone on the docks knows he's been waiting for the big chair.",
       "voice": "loud, blunt, menacing, not very bright",
-      "accent": "#a0522d"
+      "accent": "#a0522d",
+      "face": {
+        "gender": "m",
+        "skin": "#c48a5e",
+        "hair": "#2a2018",
+        "hairStyle": "short",
+        "suit": "#4a4a42",
+        "shirt": "#8a7f6a",
+        "extras": [
+          "flat-cap",
+          "stubble"
+        ]
+      }
     },
     {
       "id": "anselm",
@@ -86,7 +242,19 @@
       "portrait": "/characters/pier/anselm.svg",
       "story": "Father Anselm. Priest of the Seamen's Chapel, confessor to sinners and longshoremen alike. Tommy Kane's donations kept his candles burning.",
       "voice": "gentle, measured, quotes scripture, careful with words",
-      "accent": "#8d99ae"
+      "accent": "#8d99ae",
+      "face": {
+        "gender": "m",
+        "skin": "#e2b896",
+        "hair": "#b9b4aa",
+        "hairStyle": "short",
+        "suit": "#141416",
+        "shirt": "#141416",
+        "extras": [
+          "clerical",
+          "glasses"
+        ]
+      }
     },
     {
       "id": "jack",
@@ -96,7 +264,19 @@
       "portrait": "/characters/pier/jack.svg",
       "story": "Jack Kane. Tommy's only son, twenty-two and angry at the world. Tonight half the pier heard him shouting at his father.",
       "voice": "young, bitter, defiant, grief hidden under anger",
-      "accent": "#e09f3e"
+      "accent": "#e09f3e",
+      "face": {
+        "gender": "m",
+        "skin": "#e9bd98",
+        "hair": "#c99a4a",
+        "hairStyle": "messy",
+        "suit": "#3b3226",
+        "shirt": "#cfc4ad",
+        "extras": [
+          "scar"
+        ]
+      }
     }
-  ]
+  ],
+  "atmosphere": "fog"
 }
